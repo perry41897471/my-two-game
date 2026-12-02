@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <title>Automated Verification Suite</title>
+  <style>
+    iframe { border: 1px solid #ccc; display: block; }
+  </style>
+</head>
+<body>
+  <pre id="output">Running tests...</pre>
+  <iframe id="desktopFrame" width="1280" height="800" src="../index.html"></iframe>
+  <iframe id="mobileFrame" width="375" height="760" src="../index.html"></iframe>
+
+  <script src="../js/questions.js"></script>
+  <script src="../js/storage.js"></script>
+  <script src="../js/engine.js"></script>
+  <script src="../js/share.js"></script>
+  <script>
+    function waitFrameLoad(iframe) {
+      return new Promise((resolve) => {
+        if (iframe.contentDocument && iframe.contentDocument.readyState === 'complete') {
+          resolve(iframe);
+        } else {
+          iframe.addEventListener('load', () => resolve(iframe), { once: true });
+        }
+      });
+    }
+
+    function assert(cond, msg) {
+      if (!cond) throw new Error('Assertion failed: ' + msg);
+    }
+
+    function rectsOverlap(a, b) {
+      return !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
+    }
+
+    function checkFrameStageLayout(doc, win, stageName) {
+      const logo1 = doc.querySelector('.brand-logo-tainan');
+      const logo2 = doc.querySelector('.brand-logo-lottery');
+      const activeScreen = doc.querySelector('.game-stage > section:not([hidden])');
+      const r1 = logo1.getBoundingClientRect();
+      const r2 = logo2.getBoundingClientRect();
+      const rs = activeScreen.getBoundingClientRect();
+
+      return {
+        stage: stageName,
+        innerWidth: win.innerWidth,
+        scrollWidth: doc.documentElement.scrollWidth,
+        overflowX: doc.documentElement.scrollWidth > win.innerWidth,
+        logo1Loaded: logo1.complete && logo1.naturalWidth > 0,
+        logo2Loaded: logo2.complete && logo2.naturalWidth > 0,
+        logo1OverlapsCard: rectsOverlap(r1, rs),
+        logo2OverlapsCard: rectsOverlap(r2, rs),
+        logo1Clipped: r1.left < 0 || r1.right > win.innerWidth,
+        logo2Clipped: r2.left < 0 || r2.right > win.innerWidth
+      };
+    }
+
+    (async function runAll() {
+      const report = { passed: [], failed: [], layouts: [] };
+      try {
+        // 1. Question bank & 4-question draw + option shuffle
+        const bank = PreCheckGame.Questions.QUESTION_BANK;
+        assert(bank.length >= 16, 'Bank has >= 16 questions');
+        const drawn = PreCheckGame.Questions.drawQuizQuestions(4);
+        assert(drawn.length === 4, 'Draws 4 questions');
+        assert(new Set(drawn.map((q) => q.id)).size === 4, '4 unique questions');
+        drawn.forEach((q) => {
+          const orig = bank.find((b) => b.id === q.id);
+          assert(q.options[q.correctIndex] === orig.options[orig.correctIndex], 'Correct answer index follows option shuffle');
+        });
+        report.passed.push('questions_draw_and_shuffle');
+
+        // 2. Incognito / blocked storage fallback
+        const throwingStorage = {
+          getItem() { throw new DOMException('Blocked', 'SecurityError'); },
+          setItem() { throw new DOMException('Blocked', 'QuotaExceededError'); }
+        };
+        const safeStorage = PreCheckGame.createStorageManager(throwingStorage);
+        assert(safeStorage.getStats().bestScore === 0, 'Safe default when localStorage throws');
+        const saved = safeStorage.saveRoundResult(720, 3);
+        assert(saved.isNewBestScore === true && safeStorage.getStats().bestScore === 720, 'Memory fallback works');
+        assert(safeStorage.setSoundEnabled(false) === false && safeStorage.getSoundEnabled() === false, 'Sound toggle memory fallback works');
+        report.passed.push('storage_incognito_fallback');
+
+        // 3. Engine pause compensation, timeout, and state guards
+        let fakeNow = 5000;
+        const eng = PreCheckGame.createGameEngine({
+          nowFn: () => fakeNow,
+          drawQuestions: (n) => PreCheckGame.Questions.drawQuizQuestions(n, () => 0.37)
+        });
+        assert(eng.getState() === 'TITLE', 'Starts in TITLE');
+        assert(eng.togglePause() === false, 'Pause ignored in TITLE');
+        eng.startGame();
+        fakeNow += 5000; // 15s left
+        assert(eng.getRemainingMs() === 15000, 'Countdown works');
+        assert(eng.togglePause() === true && eng.getState() === 'PAUSED', 'Pauses in PLAYING');
+        fakeNow += 12000; // 12s while paused
+        assert(eng.getRemainingMs() === 15000, 'Timer frozen while paused');
+        assert(eng.submitAnswer(0) === null, 'Answers locked while paused');
+        assert(eng.togglePause() === true && eng.getState() === 'PLAYING', 'Resumes to PLAYING');
+        fakeNow += 15000; // remaining hits 0
+        assert(eng.getRemainingMs() === 0, 'Remaining reaches 0');
+        const timeoutFb = eng.handleTimeout();
+        assert(timeoutFb && timeoutFb.isTimeout === true && timeoutFb.earnedPoints === 0, 'Timeout transitions to FEEDBACK with 0 pts');
+        assert(eng.togglePause() === false, 'Pause ignored in FEEDBACK');
+        eng.nextStep();
+        for (let i = 1; i < 4; i++) {
+          const q = eng.getSnapshot().currentQuestion;
+          eng.submitAnswer(q.correctIndex);
+          eng.nextStep();
+        }
+        assert(eng.getState() === 'RESULT', 'Reaches RESULT after 4th question');
+        assert(eng.getSnapshot().correctCount === 3, '3/4 correct recorded');
+        assert(eng.togglePause() === false, 'Pause ignored in RESULT');
+        report.passed.push('engine_pause_timeout_and_state_guards');
+
+        // 4. Facebook share builder
+        const fbLink = PreCheckGame.Share.buildFacebookShareLink({
+          score: 940,
+          correctCount: 4,
+          totalQuestions: 4,
+          rankTitle: '金牌備孕達人'
+        });
+        assert(fbLink.startsWith('https://www.facebook.com/sharer/sharer.php?'), 'Valid FB sharer URL');
+        assert(fbLink.includes('940'), 'Quote contains score');
+        report.passed.push('facebook_share_link');
+
+        // 5. Desktop & Mobile layout + full DOM interaction
+        const dFrame = await waitFrameLoad(document.getElementById('desktopFrame'));
+        const mFrame = await waitFrameLoad(document.getElementById('mobileFrame'));
+        await new Promise((r) => setTimeout(r, 300));
+
+        report.layouts.push(checkFrameStageLayout(dFrame.contentDocument, dFrame.contentWindow, 'desktop_TITLE'));
+        report.layouts.push(checkFrameStageLayout(mFrame.contentDocument, mFrame.contentWindow, 'mobile_TITLE'));
+
+        // Test all states in mobile 375x760 iframe
+        const mDoc = mFrame.contentDocument;
+        const mWin = mFrame.contentWindow;
+        mDoc.getElementById('startGameBtn').click();
+        report.layouts.push(checkFrameStageLayout(mDoc, mWin, 'mobile_PLAYING'));
+        mDoc.getElementById('pauseBtn').click();
+        report.layouts.push(checkFrameStageLayout(mDoc, mWin, 'mobile_PAUSED'));
+        mDoc.getElementById('resumeGameBtn').click();
+        mDoc.querySelector('#optionsList .option-btn').click();
+        report.layouts.push(checkFrameStageLayout(mDoc, mWin, 'mobile_FEEDBACK'));
+        for (let s = 1; s < 4; s++) {
+          mDoc.getElementById('nextQuestionBtn').click();
+          mDoc.querySelector('#optionsList .option-btn').click();
+        }
+        mDoc.getElementById('nextQuestionBtn').click();
+        report.layouts.push(checkFrameStageLayout(mDoc, mWin, 'mobile_RESULT'));
+
+        report.layouts.forEach((l) => {
+          assert(!l.overflowX, 'No horizontal overflow on ' + l.stage);
+          assert(l.logo1Loaded && l.logo2Loaded, 'Logos loaded on ' + l.stage);
+          assert(!l.logo1OverlapsCard && !l.logo2OverlapsCard, 'No logo overlap on ' + l.stage);
+          assert(!l.logo1Clipped && !l.logo2Clipped, 'No logo clipping on ' + l.stage);
+        });
+        report.passed.push('responsive_all_states_no_overlap');
+
+        // 6. Spacebar repeat & non-playing guard in desktop iframe
+        const dDoc = dFrame.contentDocument;
+        const dWin = dFrame.contentWindow;
+
+        // Space on TITLE should NOT pause
+        dDoc.dispatchEvent(new dWin.KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
+        assert(dWin.PreCheckGame.activeEngine.getState() === 'TITLE', 'Space on TITLE stays TITLE');
+
+        dDoc.getElementById('startGameBtn').click();
+        assert(dWin.PreCheckGame.activeEngine.getState() === 'PLAYING', 'Entered PLAYING');
+
+        // Repeated Space keydown should NOT toggle pause
+        dDoc.dispatchEvent(new dWin.KeyboardEvent('keydown', { key: ' ', code: 'Space', repeat: true, bubbles: true, cancelable: true }));
+        assert(dWin.PreCheckGame.activeEngine.getState() === 'PLAYING', 'Space repeat ignored');
+
+        // Single Space pauses
+        const sp1 = new dWin.KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true });
+        dDoc.dispatchEvent(sp1);
+        assert(sp1.defaultPrevented === true && dWin.PreCheckGame.activeEngine.getState() === 'PAUSED', 'Space pauses');
+
+        // Single Space resumes
+        const sp2 = new dWin.KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true });
+        dDoc.dispatchEvent(sp2);
+        assert(sp2.defaultPrevented === true && dWin.PreCheckGame.activeEngine.getState() === 'PLAYING', 'Space resumes');
+
+        // Complete 4 questions & verify return to title updates stats
+        for (let step = 0; step < 4; step++) {
+          dDoc.querySelector('#optionsList .option-btn').click();
+          dDoc.getElementById('nextQuestionBtn').click();
+        }
+        assert(dWin.PreCheckGame.activeEngine.getState() === 'RESULT', 'Reached RESULT');
+        dDoc.getElementById('backToTitleBtn').click();
+        assert(dWin.PreCheckGame.activeEngine.getState() === 'TITLE', 'Returned to TITLE');
+        assert(Number(dDoc.getElementById('titleGamesPlayed').textContent) >= 1, 'Games played updated on TITLE');
+        report.passed.push('dom_spacebar_guards_and_stats_persistence');
+      } catch (err) {
+        report.failed.push(err && err.stack ? err.stack : String(err));
+      }
+
+      document.getElementById('output').textContent = JSON.stringify(report, null, 2);
+      document.title = report.failed.length === 0 ? 'PASS' : 'FAIL';
+    })();
+  </script>
+</body>
+</html>

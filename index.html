@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>孕前健檢大挑戰｜4 題測出你的備孕健康力</title>
+  <meta
+    name="description"
+    content="準爸媽必玩！限時 4 題快問快答，透過即時衛教解析快速掌握孕前健康檢查、葉酸營養、疫苗防護與臺南貼心福利資源。"
+  />
+
+  <!-- Facebook Open Graph 預覽卡片設定（部署至 HTTPS 後請將 og:url 與 og:image 更新為正式網址） -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="zh_TW" />
+  <meta property="og:site_name" content="孕前健檢大挑戰" />
+  <meta property="og:title" content="孕前健檢大挑戰｜4 題測出你的備孕健康力！" />
+  <meta
+    property="og:description"
+    content="限時 4 題機智問答＋即時孕前健檢小知識解析！快來挑戰最高分，一起守護媽媽與寶寶的第一步。"
+  />
+  <meta property="og:url" content="https://example.com/preconception-quiz/" />
+  <meta property="og:image" content="./assets/og-cover.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="孕前健檢大挑戰遊戲封面" />
+
+  <!-- Twitter / 社群通用摘要卡片 -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="孕前健檢大挑戰｜4 題測出你的備孕健康力！" />
+  <meta
+    name="twitter:description"
+    content="限時 4 題機智問答＋即時孕前健檢小知識解析，快來挑戰看看！"
+  />
+  <meta name="twitter:image" content="./assets/og-cover.png" />
+
+  <meta name="theme-color" content="#b81d5b" />
+  <link rel="icon" type="image/png" href="./1120109-%E5%9D%90%E6%9C%88%E5%AD%90logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="bg-decoration" aria-hidden="true">
+    <span class="blob blob-1"></span>
+    <span class="blob blob-2"></span>
+    <span class="blob blob-3"></span>
+  </div>
+
+  <div class="app-shell" id="appShell" data-state="TITLE">
+    <!-- 頂部固定安全區：左上角圖 1 Logo + 右上角音效控制 -->
+    <header class="top-chrome">
+      <div class="logo-slot logo-slot-top-left">
+        <div class="logo-card">
+          <img
+            src="./1120109-%E5%9D%90%E6%9C%88%E5%AD%90logo.png"
+            alt="臺南市到宅坐月子 Logo"
+            class="brand-logo brand-logo-tainan"
+          />
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <button
+          type="button"
+          id="soundToggleBtn"
+          class="icon-pill-btn"
+          aria-pressed="true"
+          title="切換遊戲音效"
+        >
+          <span class="pill-icon" aria-hidden="true">🔊</span>
+          <span class="pill-label" id="soundToggleLabel">音效：開</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 中央主要遊戲舞台：與雙 Logo 保持安全間距，不重疊遮擋 -->
+    <main class="game-stage" id="gameStage">
+      <!-- 1. 主畫面 (TITLE) -->
+      <section class="game-card screen screen-title is-active" id="screenTitle" aria-labelledby="gameMainTitle">
+        <div class="title-eyebrow">
+          <span class="eyebrow-badge">孕前健康檢查 · 互動衛教問答</span>
+        </div>
+
+        <h1 class="game-title" id="gameMainTitle">孕前健檢大挑戰</h1>
+        <p class="game-subtitle">
+          準備迎接新生命了嗎？用 <strong>4 道限時快問快答</strong>，快速掌握孕前檢查重點、營養補充與友善育兒福利資源！
+        </p>
+
+        <div class="rules-grid" aria-label="玩法說明">
+          <div class="rule-item">
+            <span class="rule-icon" aria-hidden="true">🖱️</span>
+            <div class="rule-text">
+              <strong>滑鼠 / 觸控作答</strong>
+              <span>點擊選項即可答題，手機也能順暢玩</span>
+            </div>
+          </div>
+          <div class="rule-item">
+            <span class="rule-icon" aria-hidden="true">⏸️</span>
+            <div class="rule-text">
+              <strong>空白鍵暫停</strong>
+              <span>作答時按空白鍵可暫停與繼續</span>
+            </div>
+          </div>
+          <div class="rule-item">
+            <span class="rule-icon" aria-hidden="true">🎯</span>
+            <div class="rule-text">
+              <strong>單局精選 4 題</strong>
+              <span>每題限時 20 秒，越快答對分數越高</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="best-record-bar" id="bestRecordBar">
+          <div class="record-stat">
+            <span class="record-label">歷史最高分</span>
+            <strong class="record-value" id="titleBestScore">0</strong>
+          </div>
+          <div class="record-divider" aria-hidden="true"></div>
+          <div class="record-stat">
+            <span class="record-label">最佳答對數</span>
+            <strong class="record-value"><span id="titleBestCorrect">0</span> / 4 題</strong>
+          </div>
+          <div class="record-divider" aria-hidden="true"></div>
+          <div class="record-stat">
+            <span class="record-label">累計挑戰</span>
+            <strong class="record-value"><span id="titleGamesPlayed">0</span> 局</strong>
+          </div>
+        </div>
+
+        <div class="title-actions">
+          <button type="button" id="startGameBtn" class="btn btn-primary btn-lg">
+            <span>開始遊戲</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. 進行中 / 3. 答題回饋共用舞台外框 (PLAYING / PAUSED / FEEDBACK) -->
+      <section class="game-card screen screen-quiz" id="screenQuiz" aria-live="polite" hidden>
+        <!-- 頂部狀態列：題號進度、剩餘秒數、累計分數、暫停按鈕 -->
+        <div class="quiz-hud">
+          <div class="hud-progress">
+            <span class="hud-label">目前進度</span>
+            <div class="progress-row">
+              <strong class="question-counter" id="questionCounter">第 1 / 4 題</strong>
+              <div class="step-dots" id="stepDots" aria-hidden="true">
+                <span class="step-dot"></span>
+                <span class="step-dot"></span>
+                <span class="step-dot"></span>
+                <span class="step-dot"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hud-timer" id="hudTimerBox">
+            <span class="hud-label">剩餘秒數</span>
+            <div class="timer-readout">
+              <span class="timer-value" id="timerValue">20.0</span>
+              <span class="timer-unit">秒</span>
+            </div>
+          </div>
+
+          <div class="hud-score">
+            <span class="hud-label">累計分數</span>
+            <strong class="score-value" id="currentScore">0</strong>
+          </div>
+
+          <button
+            type="button"
+            id="pauseBtn"
+            class="btn btn-ghost btn-sm pause-trigger-btn"
+            aria-label="暫停遊戲（快捷鍵：空白鍵）"
+          >
+            <span aria-hidden="true">⏸</span>
+            <span>暫停</span>
+            <kbd class="kbd-hint">Space</kbd>
+          </button>
+        </div>
+
+        <!-- 時間進度條 -->
+        <div class="timer-track" aria-hidden="true">
+          <div class="timer-fill" id="timerBarFill"></div>
+        </div>
+
+        <!-- 題目區域（PLAYING 時顯示；PAUSED 時會加上防偷看遮罩保護） -->
+        <div class="quiz-body" id="quizBody">
+          <div class="category-row">
+            <span class="category-pill" id="questionCategory">分類</span>
+          </div>
+          <h2 class="question-text" id="questionText">題目載入中…</h2>
+
+          <div class="options-list" id="optionsList" role="group" aria-label="作答選項">
+            <!-- 由 JS 動態生成 4 個選項按鈕 -->
+          </div>
+        </div>
+
+        <!-- 答題回饋與解析面板 (FEEDBACK) -->
+        <div class="feedback-panel" id="feedbackPanel" hidden>
+          <div class="feedback-banner" id="feedbackBanner">
+            <div class="feedback-badge-icon" id="feedbackIcon" aria-hidden="true">✓</div>
+            <div class="feedback-headline">
+              <strong id="feedbackStatusText">答對了！</strong>
+              <span id="feedbackPointsText">+250 分</span>
+            </div>
+          </div>
+
+          <div class="correct-answer-callout" id="correctAnswerCallout">
+            <span class="callout-label">正確答案：</span>
+            <strong id="correctAnswerText"></strong>
+          </div>
+
+          <div class="knowledge-box">
+            <div class="knowledge-header">
+              <span aria-hidden="true">💡</span>
+              <strong>孕前健檢小知識</strong>
+            </div>
+            <p class="knowledge-text" id="explanationText"></p>
+          </div>
+
+          <div class="feedback-actions">
+            <button type="button" id="nextQuestionBtn" class="btn btn-primary btn-lg">
+              <span id="nextQuestionBtnLabel">下一題</span>
+              <span class="btn-arrow" aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 暫停遮罩 (PAUSED)：完全遮蔽題目與選項防止偷看 -->
+        <div class="pause-overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" hidden>
+          <div class="pause-modal">
+            <div class="pause-icon" aria-hidden="true">⏸️</div>
+            <h2 class="pause-title" id="pauseTitle">遊戲已暫停</h2>
+            <p class="pause-desc">
+              題目倒數計時已凍結，作答區已鎖定。<br />
+              請按 <strong>空白鍵 (Space)</strong> 或點擊「繼續遊戲」恢復作答。
+            </p>
+            <div class="pause-actions">
+              <button type="button" id="resumeGameBtn" class="btn btn-primary btn-lg">
+                ▶ 繼續遊戲
+              </button>
+              <button type="button" id="quitToTitleBtn" class="btn btn-outline">
+                返回主畫面
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 結算畫面 (RESULT) -->
+      <section class="game-card screen screen-result" id="screenResult" aria-labelledby="resultRankTitle" hidden>
+        <div class="result-header">
+          <span class="result-eyebrow">挑戰完成 · 4 題結算報告</span>
+          <div class="new-record-badge" id="newRecordBadge" hidden>🏆 刷新歷史最高紀錄！</div>
+          <h2 class="result-rank-title" id="resultRankTitle">金牌備孕達人</h2>
+          <p class="result-rank-desc" id="resultRankDesc"></p>
+        </div>
+
+        <div class="result-metrics">
+          <div class="metric-card metric-primary">
+            <span class="metric-label">本局總得分</span>
+            <strong class="metric-value" id="resultTotalScore">0</strong>
+            <span class="metric-sub">滿分 1,000 分</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">答對題數</span>
+            <strong class="metric-value"><span id="resultCorrectCount">0</span> / 4</strong>
+            <span class="metric-sub" id="resultAccuracyText">正確率 0%</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">歷史最佳</span>
+            <strong class="metric-value" id="resultBestScore">0</strong>
+            <span class="metric-sub">個人最高紀錄</span>
+          </div>
+        </div>
+
+        <div class="review-section">
+          <details class="review-details" id="reviewDetails">
+            <summary class="review-summary">查看本局 4 題答題回顧與衛教重點</summary>
+            <ul class="review-list" id="reviewList"></ul>
+          </details>
+        </div>
+
+        <div class="result-actions">
+          <button type="button" id="playAgainBtn" class="btn btn-primary">
+            🔄 再玩一次
+          </button>
+          <button type="button" id="shareFacebookBtn" class="btn btn-facebook">
+            <span class="fb-mark" aria-hidden="true">f</span>
+            <span>分享至 Facebook</span>
+          </button>
+          <button type="button" id="copyShareBtn" class="btn btn-outline">
+            📋 複製戰績文案
+          </button>
+          <button type="button" id="backToTitleBtn" class="btn btn-ghost">
+            🏠 返回主畫面
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- 底部固定安全區：左下角輔助說明 + 右下角圖 2 Logo -->
+    <footer class="bottom-chrome">
+      <div class="footer-note">
+        <span>衛教資訊僅供參考，實際補助與檢查項目請依衛生福利部及各縣市政府最新公告為準。</span>
+      </div>
+
+      <div class="logo-slot logo-slot-bottom-right">
+        <div class="logo-card logo-card-lottery">
+          <img
+            src="./%E5%85%AC%E7%9B%8A%E5%BD%A9%E9%87%91.png"
+            alt="公益彩券 關懷・希望・愛／財政部關心您 Logo"
+            class="brand-logo brand-logo-lottery"
+          />
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 輕量提示吐司 -->
+  <div class="toast" id="toastMsg" role="status" aria-live="polite" hidden></div>
+
+  <!-- 模組化腳本：採用經典依序載入，同時相容 HTTPS 靜態託管與本機 file:// 開啟 -->
+  <script defer src="./js/questions.js"></script>
+  <script defer src="./js/storage.js"></script>
+  <script defer src="./js/sound.js"></script>
+  <script defer src="./js/engine.js"></script>
+  <script defer src="./js/share.js"></script>
+  <script defer src="./js/input.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>
